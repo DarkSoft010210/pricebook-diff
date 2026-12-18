@@ -1,0 +1,53 @@
+name: Report a comparison problem
+description: Share a tiny invented example in English or Russian.
+title: "[Comparison] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Use fictional rows only. Never include a real supplier file, customer information or credentials.
+
+        Обсуждение открыто всем. Придумайте пример без настоящих прайсов, персональных данных и ключей доступа.
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Comparison mode / Режим
+      options:
+        - Full list / Полный прайс
+        - Patch / Только обновления
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App or CLI version / Версия браузера или CLI
+      placeholder: "e.g. Python 3.14 and pricebook-diff 1.0.0"
+    validations:
+      required: true
+  - type: textarea
+    id: before
+    attributes:
+      label: Old file / Исходный прайс
+      render: csv
+      placeholder: |
+        sku;price;stock
+        A;8;10
+    validations:
+      required: true
+  - type: textarea
+    id: after
+    attributes:
+      label: New file / Обновлённый прайс
+      render: csv
+      placeholder: |
+        sku;price;stock
+        A;9;0
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results / Что ожидали и что получили
+      description: Include the encoding, steps and message if the file was rejected.
+    validations:
+      required: true

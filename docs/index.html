@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pricebook Diff — сверка двух прайсов CSV</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Pricebook Diff — сверка прайсов">
+  <meta property="og:description" content="Сравните цены и остатки в двух CSV. Проверьте спорные строки и скачайте отчёт. Файлы остаются в браузере.">
+  <meta property="og:url" content="https://darksoft010210.github.io/pricebook-diff/">
+  <meta property="og:image" content="https://darksoft010210.github.io/pricebook-diff/share.jpg">
+  <meta property="og:image:alt" content="Два прайса с артикулом T01. Цена изменилась с 12 400 до 11 800.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="description" content="Найдите изменения цен и остатков, дубли и пропавшие артикулы в двух CSV. Сравнение в браузере без отправки файлов.">
+  <meta name="theme-color" content="#fcfcfa">
+  <link rel="icon" href="./mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/Manrope.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="up" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <div class="brand"><img src="./mark.svg" width="43" height="42" alt=""> Pricebook Diff</div>
+      <button id="guide" data-text="guide" type="button" aria-haspopup="dialog">Формат CSV</button>
+      <a href="https://github.com/DarkSoft010210/pricebook-diff">GitHub <span aria-hidden="true">↗</span></a>
+      <button type="button" id="lang" lang="en" aria-label="English">EN</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="head">
+      <div>
+        <h1 data-text="title">Сверка прайсов</h1>
+        <p data-text="intro">Сравните цены и остатки в двух CSV. Файлы остаются в браузере.</p>
+      </div>
+      <div class="actions">
+        <button id="open" class="primary" type="button" aria-haspopup="dialog">
+          <svg aria-hidden="true"><use href="#up"/></svg><span data-text="open">Загрузить два CSV</span>
+        </button>
+        <button id="reset" type="button" data-text="reset" hidden>Вернуть пример</button>
+      </div>
+    </div>
+    <p id="status" role="status">Открываем пример…</p>
+    <div id="workspace" hidden>
+      <div class="pair">
+        <div class="file">
+          <span data-text="before">До</span>
+          <strong id="file-before"></strong>
+          <span id="size-before"></span>
+        </div>
+        <button type="button" id="switch" aria-label="Поменять местами" title="Поменять местами">
+          <svg aria-hidden="true"><use href="#swap"/></svg>
+        </button>
+        <div class="file">
+          <span data-text="after">После</span>
+          <strong id="file-after"></strong>
+          <span id="size-after"></span>
+        </div>
+        <label id="mode-label">
+          <span data-text="mode">Второй файл</span>
+          <select id="mode">
+            <option value="full" data-text="full">Полный прайс</option>
+            <option value="patch" data-text="patch">Только обновления</option>
+          </select>
+        </label>
+      </div>
+      <div class="explain">
+        <span id="coverage"></span>
+        <span id="mode-hint"></span>
+      </div>
+      <div class="toolbar">
+        <label class="search">
+          <svg aria-hidden="true"><use href="#search"/></svg>
+          <input id="query" type="search" maxlength="160" placeholder="Поиск по артикулу" aria-label="Поиск по артикулу">
+        </label>
+        <div class="exports">
+          <span data-text="export">Весь отчёт</span>
+          <a id="csv" download="pricebook-diff.csv"><svg aria-hidden="true"><use href="#down"/></svg>CSV</a>
+          <a id="json" download="pricebook-diff.json"><svg aria-hidden="true"><use href="#down"/></svg>JSON</a>
+        </div>
+      </div>
+      <nav id="filters" aria-label="Фильтры отчёта"></nav>
+      <div id="results" role="region" aria-label="Отчёт" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th data-text="sku">Артикул</th><th data-text="oldPrice">Цена до</th>
+              <th data-text="newPrice">Цена после</th><th data-text="delta">Разница</th>
+              <th data-text="stock">Остаток, шт.</th><th data-text="kind">Изменения</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div id="empty" hidden><span data-text="empty">Совпадений нет.</span> <button id="clear" data-text="clear" type="button">Снять фильтры</button></div>
+      <div class="pagination">
+        <span id="shown" role="status"></span>
+        <div id="pages" hidden>
+          <button type="button" id="prev" data-text="prev">Назад</button>
+          <button type="button" id="next" data-text="next">Дальше</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span data-text="footer">Пример на вымышленных данных. Проверяйте строки с пометкой «Сверить» перед импортом.</span>
+    <a href="https://github.com/DarkSoft010210/pricebook-diff/tree/main/guide" data-text="docs">Инструкция для Python ↗</a>
+  </footer>
+
+  <dialog id="upload" aria-labelledby="upload-title">
+    <div class="modal-head">
+      <h2 id="upload-title" data-text="uploadTitle">Загрузите два прайса</h2>
+      <button class="close" type="button" aria-label="Закрыть"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <p data-text="uploadNote">CSV до 2 МБ каждый. Обязательные столбцы — sku, price и stock.</p>
+    <form id="pair-form">
+      <label class="picker"><span data-text="oldFile">Исходный прайс</span><input id="left" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" required></label>
+      <label class="picker"><span data-text="newFile">Обновлённый прайс</span><input id="right" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values" required></label>
+      <div class="preferences">
+        <label>
+          <span data-text="encoding">Кодировка файлов</span>
+          <select id="encoding">
+            <option value="utf-8">UTF-8</option>
+            <option value="windows-1251">Windows-1251</option>
+          </select>
+        </label>
+        <label>
+          <span data-text="mode">Второй файл</span>
+          <select id="input-mode">
+            <option value="full" data-text="full">Полный прайс</option>
+            <option value="patch" data-text="patch">Только обновления</option>
+          </select>
+        </label>
+      </div>
+      <p class="error" id="error" role="alert"></p>
+      <button class="primary" id="submit" type="submit" data-text="compare">Сравнить файлы</button>
+    </form>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <div class="modal-head">
+      <h2 id="help-title" data-text="guide">Формат CSV</h2>
+      <button class="close" type="button" aria-label="Закрыть"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <p data-text="headers"></p>
+    <pre>sku;price;stock
+T01;11800;6
+P02;18900;0</pre>
+    <p data-text="keyNote"></p>
+    <p data-text="priceNote"></p>
+    <p data-text="limitNote"></p>
+    <p data-text="patchNote"></p>
+    <div class="samples">
+      <a href="./before.csv" download="before.csv">before.csv ↓</a>
+      <a href="./after.csv" download="after.csv">after.csv ↓</a>
+    </div>
+  </dialog>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="modal-head">
+      <h2 id="detail-title"></h2>
+      <button class="close" type="button" aria-label="Закрыть"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </div>
+    <p id="detail-key"></p>
+    <p id="explanation"></p>
+    <div id="originals"></div>
+    <p data-text="recordHelp" class="footnote"></p>
+  </dialog>
+  <noscript>Для сравнения в браузере нужен JavaScript. Можно также запустить утилиту Python.</noscript>
+</body>
+</html>

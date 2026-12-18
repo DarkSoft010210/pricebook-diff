@@ -1,0 +1,7 @@
+include LICENSE README.md CHANGELOG.md CONTRIBUTING.md
+include .readthedocs.yaml
+recursive-include docs *.html *.css *.mjs *.json *.svg *.csv *.png *.jpg *.ttf *.txt
+recursive-include guide *.rst *.txt *.py
+recursive-include tests *.py *.mjs
+recursive-include tools *.py
+global-exclude *.pyc
